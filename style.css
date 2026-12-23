@@ -1,0 +1,156 @@
+/* =========================================================
+   내 작품 포트폴리오 — 공통 디자인 (모든 페이지가 함께 읽는 파일)
+   색 · 글꼴 · 상단 메뉴 규칙을 여기 한곳에 모읍니다.
+   ========================================================= */
+@import url('https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap');
+
+:root {
+  --bg-top: #0b2a5c;
+  --bg-bottom: #06163a;
+  --sea: #2fb6e0;
+  --mint: #7ef0d4;
+  --pink: #ff7eb3;
+  --gold: #ffd36b;
+  --text: #f2faff;
+  --muted: #b5cde6;
+  --glass: rgba(12, 44, 96, .55);
+  --line: rgba(160, 225, 255, .25);
+  --radius: 22px;
+  --font-title: 'Jua', 'Malgun Gothic', sans-serif;
+  --font-body: 'Gowun Dodum', 'Malgun Gothic', sans-serif;
+  --nav-h: 64px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-body);
+  color: var(--text);
+  background: linear-gradient(180deg, var(--bg-top), var(--bg-bottom)) fixed;
+  min-height: 100vh;
+  line-height: 1.6;
+}
+a { color: inherit; text-decoration: none; }
+
+/* ---------- 공통 상단 메뉴 ---------- */
+.site-nav {
+  position: sticky; top: 0; z-index: 100;
+  height: var(--nav-h);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 clamp(16px, 4vw, 48px);
+  background: rgba(6, 22, 58, .72);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.site-nav .logo { font-family: var(--font-title); font-size: 22px; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.site-nav ul { list-style: none; display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.site-nav ul::-webkit-scrollbar { display: none; }
+.site-nav a.menu {
+  display: block; padding: 8px 14px; border-radius: 999px;
+  font-family: var(--font-title); font-size: 16px; color: var(--muted); white-space: nowrap;
+  transition: background .2s, color .2s;
+}
+.site-nav a.menu:hover { background: rgba(126, 240, 212, .15); color: var(--text); }
+.site-nav a.menu.active { background: linear-gradient(135deg, var(--sea), #7b8cff); color: #fff; }
+
+/* ---------- 공통 요소 ---------- */
+.wrap { width: min(1120px, 92vw); margin: 0 auto; }
+.section-title { font-family: var(--font-title); font-size: clamp(26px, 3.4vw, 34px); margin-bottom: 6px; }
+.section-sub { color: var(--muted); margin-bottom: 26px; }
+.glass {
+  background: var(--glass);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 10px 34px rgba(0, 10, 40, .35);
+}
+.btn {
+  display: inline-block; border: none; cursor: pointer;
+  font-family: var(--font-title); font-size: 18px; color: #fff;
+  padding: 12px 30px; border-radius: 999px;
+  background: linear-gradient(135deg, var(--sea), #7b8cff 55%, var(--pink));
+  box-shadow: 0 6px 20px rgba(255, 110, 170, .3), inset 0 2px 0 rgba(255, 255, 255, .35);
+  transition: transform .15s, filter .15s;
+}
+.btn:hover { transform: translateY(-2px); filter: brightness(1.08); }
+.tag {
+  display: inline-block; font-family: var(--font-title); font-size: 13px;
+  padding: 3px 12px; border-radius: 999px; background: rgba(126, 240, 212, .16); color: var(--mint);
+}
+
+/* ---------- 1. 소개 ---------- */
+.hero { padding: 72px 0 40px; text-align: center; position: relative; }
+.hero .avatar {
+  width: 96px; height: 96px; margin: 0 auto 18px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 50px;
+  background: radial-gradient(circle at 35% 30%, #fff, #c9f3ff 45%, #6fc8ee);
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, .12), 0 10px 30px rgba(80, 200, 255, .35);
+}
+.hero h1 {
+  font-family: var(--font-title); font-size: clamp(38px, 6vw, 60px); line-height: 1.15;
+  background: linear-gradient(180deg, #fff 20%, #bdf4ff 60%, #ffc6dc);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.hero .nickname { color: var(--gold); }
+.hero p { font-size: 18px; color: var(--muted); margin-top: 10px; }
+.hero .chips { margin-top: 18px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+
+/* ---------- 2. 작품 카드 ---------- */
+.works { padding: 30px 0 60px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 24px; }
+.card {
+  display: flex; flex-direction: column; overflow: hidden;
+  transition: transform .25s ease, box-shadow .25s ease, border-color .25s;
+}
+.card:hover { transform: translateY(-8px); box-shadow: 0 18px 44px rgba(0, 20, 70, .5); border-color: rgba(126, 240, 212, .6); }
+.card .thumb { aspect-ratio: 16 / 10; overflow: hidden; position: relative; background: #0b1d40; }
+.card .thumb img, .card .thumb svg { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s ease; }
+.card:hover .thumb img, .card:hover .thumb svg { transform: scale(1.05); }
+.card .thumb .kind {
+  position: absolute; left: 12px; top: 12px; font-family: var(--font-title); font-size: 13px;
+  padding: 4px 12px; border-radius: 999px; background: rgba(6, 22, 58, .75); border: 1px solid var(--line);
+}
+.card .body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.card h3 { font-family: var(--font-title); font-size: 24px; }
+.card p { color: var(--muted); font-size: 15px; }
+.card .how { font-size: 13.5px; color: var(--text); opacity: .85; }
+.card .play { margin-top: auto; padding-top: 8px; font-family: var(--font-title); color: var(--mint); font-size: 17px; }
+
+/* ---------- 3. 방명록 ---------- */
+.guestbook { padding: 20px 0 80px; }
+.gb-grid { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 24px; align-items: start; }
+@media (max-width: 760px) { .gb-grid { grid-template-columns: 1fr; } }
+.gb-form { padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+.gb-form label { font-family: var(--font-title); font-size: 15px; display: flex; flex-direction: column; gap: 6px; }
+.gb-form input, .gb-form select {
+  font-family: var(--font-body); font-size: 15px; color: var(--text);
+  padding: 11px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(4, 16, 44, .6); outline: none;
+}
+.gb-form input:focus, .gb-form select:focus { border-color: var(--mint); box-shadow: 0 0 0 3px rgba(126, 240, 212, .2); }
+.gb-form select option { background: #0b2a5c; }
+.gb-list { padding: 22px; min-height: 240px; }
+.gb-list h3 { font-family: var(--font-title); font-size: 20px; margin-bottom: 12px; display: flex; justify-content: space-between; }
+.gb-empty { color: var(--muted); text-align: center; padding: 50px 0; }
+.gb-item { padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, .06); margin-bottom: 10px; }
+.gb-item .who { font-family: var(--font-title); font-size: 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.gb-item .score { color: var(--gold); }
+.gb-item .when { margin-left: auto; font-family: var(--font-body); font-size: 12px; color: var(--muted); }
+.gb-item .msg { margin-top: 4px; }
+
+/* ---------- 바닥글 ---------- */
+.site-footer { text-align: center; padding: 26px 0 40px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
+
+/* ---------- 배경 물방울 ---------- */
+.bubbles { position: fixed; inset: 0; pointer-events: none; z-index: -1; overflow: hidden; }
+.bubbles span {
+  position: absolute; bottom: -40px; border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, .55), rgba(150, 220, 255, .12));
+  animation: rise linear infinite;
+}
+@keyframes rise { to { transform: translateY(-115vh) translateX(20px); opacity: 0; } }
+
+@media (max-width: 600px) {
+  .site-nav .logo span.text { display: none; }
+  .site-nav a.menu { padding: 7px 10px; font-size: 14px; }
+  .hero { padding-top: 48px; }
+}

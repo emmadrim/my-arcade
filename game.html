@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>해달 블록깨기</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #14161f;
+    color: #e8e8f0;
+    font-family: "Segoe UI", "Malgun Gothic", sans-serif;
+    user-select: none;
+  }
+  h1 { font-size: 28px; margin-bottom: 12px; letter-spacing: 2px; }
+  .hud {
+    width: 640px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 18px;
+  }
+  .hud b { color: #ffd166; }
+  .lives-box { display: flex; align-items: center; gap: 6px; }
+  #lives { display: inline-flex; gap: 3px; }
+  .life { transition: opacity 0.3s, filter 0.3s; }
+  .life.lost { opacity: 0.25; filter: grayscale(1); }
+  .wrap { position: relative; }
+  canvas {
+    display: block;
+    background: #0b0d14;
+    border: 2px solid #2d3148;
+    border-radius: 8px;
+    cursor: none;
+  }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    background: rgba(11, 13, 20, 0.82);
+    border-radius: 8px;
+  }
+  .overlay.hidden { display: none; }
+  .overlay h2 { font-size: 36px; }
+  .overlay p { font-size: 16px; color: #b8bbd0; text-align: center; line-height: 1.6; }
+  button {
+    padding: 10px 28px;
+    font-size: 18px;
+    font-weight: bold;
+    color: #14161f;
+    background: #ffd166;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  button:hover { background: #ffe199; }
+  .help { margin-top: 10px; font-size: 14px; color: #8a8ea8; }
+</style>
+</head>
+<body>
+  <h1>해달 블록깨기</h1>
+  <div class="hud">
+    <div>점수: <b id="score">0</b></div>
+    <div>스테이지: <b id="level">1</b></div>
+    <div class="lives-box">목숨: <span id="lives"></span></div>
+    <button id="restartBtn">다시 하기</button>
+  </div>
+  <div class="wrap">
+    <canvas id="game" width="640" height="480"></canvas>
+    <div id="overlay" class="overlay">
+      <h2 id="overlayTitle">해달 블록깨기</h2>
+      <p id="overlayText">방향키(← →) 또는 마우스로 패들을 움직이세요.<br>스페이스바나 클릭으로 공을 발사합니다.</p>
+      <button id="overlayBtn">시작하기</button>
+    </div>
+  </div>
+  <div class="help">← → : 이동 · 마우스 : 이동 · 스페이스/클릭 : 발사 · P : 일시정지</div>
+
+<script>
+const canvas = document.getElementById('game');
+let ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+
+const scoreEl = document.getElementById('score');
+const levelEl = document.getElementById('level');
+const livesEl = document.getElementById('lives');
+const overlay = document.getElementById('overlay');
+const overlayTitle = document.getElementById('overlayTitle');
+const overlayText = document.getElementById('overlayText');
+const overlayBtn = document.getElementById('overlayBtn');
+const restartBtn = document.getElementById('restartBtn');
+
+// 설정
+const PADDLE_W = 100, PADDLE_H = 14, PADDLE_SPEED = 8;
+const BALL_R = 8;
+const BRICK_ROWS = 6, BRICK_COLS = 10;
+const BRICK_W = 56, BRICK_H = 20, BRICK_GAP = 6;
+const BRICK_TOP = 50;
+const BRICK_LEFT = (W - (BRICK_COLS * BRICK_W + (BRICK_COLS - 1) * BRICK_GAP)) / 2;
+// 줄마다 다른 바닷속 친구들 (위쪽일수록 점수가 높음)
+const ROW_ITEMS  = ['crab',    'fish',    'star',    'turtle',  'whale',   'jelly'];
+const ROW_COLORS = ['#ff6b6b', '#ffa94d', '#fcc419', '#40c057', '#4dabf7', '#f783ac'];
+const MAX_LIVES = 3;
+
+let paddle, ball, bricks, score, lives, level;
+let state = 'ready'; // ready | playing | paused | over | win
+let keys = { left: false, right: false };
+
+function initGame() {
+  score = 0;
+  lives = MAX_LIVES;
+  level = 1;
+  paddle = { x: (W - PADDLE_W) / 2, y: H - 36, w: PADDLE_W, h: PADDLE_H };
+  buildBricks();
+  resetBall();
+  updateHud();
+}
+
+function buildBricks() {
+  bricks = [];
+  for (let r = 0; r < BRICK_ROWS; r++) {
+    for (let c = 0; c < BRICK_COLS; c++) {
+      bricks.push({
+        x: BRICK_LEFT + c * (BRICK_W + BRICK_GAP),
+        y: BRICK_TOP + r * (BRICK_H + BRICK_GAP),
+        w: BRICK_W, h: BRICK_H,
+        color: ROW_COLORS[r],
+        item: ROW_ITEMS[r],
+        points: (BRICK_ROWS - r) * 10,
+        alive: true
+      });
+    }
+  }
+}
+
+function resetBall() {
+  ball = {
+    x: paddle.x + paddle.w / 2,
+    y: paddle.y - BALL_R - 1,
+    dx: 0, dy: 0,
+    speed: 5 + (level - 1) * 0.7,
+    stuck: true
+  };
+}
+
+function launchBall() {
+  if (!ball.stuck) return;
+  const angle = (Math.random() * 60 - 30) * Math.PI / 180;
+  ball.dx = ball.speed * Math.sin(angle);
+  ball.dy = -ball.speed * Math.cos(angle);
+  ball.stuck = false;
+}
+
+function updateHud() {
+  scoreEl.textContent = score;
+  levelEl.textContent = level;
+  let html = '';
+  for (let i = 0; i < MAX_LIVES; i++) html += otterIcon(i < lives);
+  livesEl.innerHTML = html;
+}
+
+// 목숨 아이콘: 해달 얼굴 (잃은 목숨은 흐리게)
+function otterIcon(alive) {
+  return `<svg class="life${alive ? '' : ' lost'}" width="30" height="26" viewBox="0 0 30 26">
+    <defs>
+      <radialGradient id="lf" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#b07a52"/><stop offset=".6" stop-color="#8a5a3b"/><stop offset="1" stop-color="#6b4430"/></radialGradient>
+      <radialGradient id="lc" cx="40%" cy="30%" r="75%"><stop offset="0" stop-color="#fffaf3"/><stop offset="1" stop-color="#e6d2bb"/></radialGradient>
+    </defs>
+    <circle cx="3.5" cy="10" r="3.2" fill="#6b4430"/><circle cx="26.5" cy="10" r="3.2" fill="#6b4430"/>
+    <ellipse cx="15" cy="13" rx="14" ry="12" fill="url(#lf)"/>
+    <ellipse cx="15" cy="14.5" rx="11.5" ry="9.5" fill="url(#lc)"/>
+    <circle cx="9.5" cy="11.5" r="2.1" fill="#1f1410"/><circle cx="20.5" cy="11.5" r="2.1" fill="#1f1410"/>
+    <circle cx="10.2" cy="10.8" r=".8" fill="#fff"/><circle cx="21.2" cy="10.8" r=".8" fill="#fff"/>
+    <circle cx="6.3" cy="16.5" r="2.4" fill="#ff8fab" opacity=".45"/><circle cx="23.7" cy="16.5" r="2.4" fill="#ff8fab" opacity=".45"/>
+    <ellipse cx="12" cy="18.2" rx="3.8" ry="3.1" fill="#fffdf8"/><ellipse cx="18" cy="18.2" rx="3.8" ry="3.1" fill="#fffdf8"/>
+    <ellipse cx="15" cy="15.4" rx="2.6" ry="1.8" fill="#2b1d16"/>
+  </svg>`;
+}
+
+function showOverlay(title, text, btnText) {
+  overlayTitle.textContent = title;
+  overlayText.innerHTML = text;
+  overlayBtn.textContent = btnText;
+  overlay.classList.remove('hidden');
+}
+function hideOverlay() { overlay.classList.add('hidden'); }
+
+function startGame() {
+  initGame();
+  state = 'playing';
+  hideOverlay();
+}
+
+// 입력: 키보드
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') { keys.left = true; e.preventDefault(); }
+  if (e.key === 'ArrowRight') { keys.right = true; e.preventDefault(); }
+  if (e.code === 'Space') {
+    e.preventDefault();
+    if (state === 'playing') launchBall();
+    else if (state === 'ready' || state === 'over' || state === 'win') startGame();
+  }
+  if (e.key === 'p' || e.key === 'P') togglePause();
+});
+document.addEventListener('keyup', e => {
+  if (e.key === 'ArrowLeft') keys.left = false;
+  if (e.key === 'ArrowRight') keys.right = false;
+});
+
+// 입력: 마우스
+canvas.addEventListener('mousemove', e => {
+  if (state !== 'playing') return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * (W / rect.width);
+  paddle.x = clamp(mx - paddle.w / 2, 0, W - paddle.w);
+});
+canvas.addEventListener('click', () => {
+  if (state === 'playing') launchBall();
+});
+
+overlayBtn.addEventListener('click', () => {
+  if (state === 'paused') togglePause();
+  else startGame();
+});
+restartBtn.addEventListener('click', () => { startGame(); restartBtn.blur(); });
+
+function togglePause() {
+  if (state === 'playing') {
+    state = 'paused';
+    showOverlay('일시정지', 'P 키를 누르거나 버튼을 눌러 계속하세요.', '계속하기');
+  } else if (state === 'paused') {
+    state = 'playing';
+    hideOverlay();
+  }
+}
+
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+function update() {
+  if (state !== 'playing') return;
+
+  // 패들 이동
+  if (keys.left) paddle.x -= PADDLE_SPEED;
+  if (keys.right) paddle.x += PADDLE_SPEED;
+  paddle.x = clamp(paddle.x, 0, W - paddle.w);
+
+  if (ball.stuck) {
+    ball.x = paddle.x + paddle.w / 2;
+    ball.y = paddle.y - BALL_R - 1;
+    return;
+  }
+
+  // 빠른 공이 벽돌을 뚫지 않도록 작은 단계로 나눠 이동
+  const steps = Math.ceil(ball.speed / 3);
+  for (let i = 0; i < steps; i++) {
+    ball.x += ball.dx / steps;
+    ball.y += ball.dy / steps;
+    if (stepCollisions()) return;
+  }
+}
+
+// true를 반환하면 이번 프레임 처리를 중단
+function stepCollisions() {
+  // 벽
+  if (ball.x - BALL_R < 0) { ball.x = BALL_R; ball.dx = Math.abs(ball.dx); }
+  if (ball.x + BALL_R > W) { ball.x = W - BALL_R; ball.dx = -Math.abs(ball.dx); }
+  if (ball.y - BALL_R < 0) { ball.y = BALL_R; ball.dy = Math.abs(ball.dy); }
+
+  // 바닥: 목숨 감소
+  if (ball.y - BALL_R > H) {
+    lives--;
+    updateHud();
+    if (lives <= 0) {
+      state = 'over';
+      showOverlay('게임 오버', `최종 점수: <b>${score}</b>`, '다시 하기');
+    } else {
+      resetBall();
+    }
+    return true;
+  }
+
+  // 패들: 맞은 위치에 따라 반사 각도 결정
+  if (ball.dy > 0 &&
+      ball.y + BALL_R >= paddle.y && ball.y - BALL_R <= paddle.y + paddle.h &&
+      ball.x >= paddle.x - BALL_R && ball.x <= paddle.x + paddle.w + BALL_R) {
+    const hit = clamp((ball.x - (paddle.x + paddle.w / 2)) / (paddle.w / 2), -1, 1);
+    const angle = hit * 60 * Math.PI / 180;
+    ball.dx = ball.speed * Math.sin(angle);
+    ball.dy = -ball.speed * Math.cos(angle);
+    ball.y = paddle.y - BALL_R;
+  }
+
+  // 벽돌
+  for (const b of bricks) {
+    if (!b.alive) continue;
+    const nx = clamp(ball.x, b.x, b.x + b.w);
+    const ny = clamp(ball.y, b.y, b.y + b.h);
+    const ddx = ball.x - nx, ddy = ball.y - ny;
+    if (ddx * ddx + ddy * ddy <= BALL_R * BALL_R) {
+      b.alive = false;
+      spawnPop(b);
+      score += b.points;
+      updateHud();
+      // 겹친 정도가 작은 축으로 반사
+      const overlapX = Math.min(ball.x + BALL_R - b.x, b.x + b.w - (ball.x - BALL_R));
+      const overlapY = Math.min(ball.y + BALL_R - b.y, b.y + b.h - (ball.y - BALL_R));
+      if (overlapX < overlapY) ball.dx = -ball.dx;
+      else ball.dy = -ball.dy;
+
+      if (bricks.every(br => !br.alive)) nextLevel();
+      return true;
+    }
+  }
+  return false;
+}
+
+function nextLevel() {
+  if (level >= 5) {
+    state = 'win';
+    showOverlay('클리어!', `모든 스테이지를 깼어요!<br>최종 점수: <b>${score}</b>`, '다시 하기');
+    return;
+  }
+  level++;
+  buildBricks();
+  resetBall();
+  updateHud();
+}
+
+// ===== 그리기 도우미 =====
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function circle(x, y, r, color) {
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = color; ctx.fill();
+}
+function ellipse(x, y, rx, ry, rot, color) {
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+  ctx.fillStyle = color; ctx.fill();
+}
+function heart(x, y, s, color) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.beginPath();
+  ctx.moveTo(0, 3);
+  ctx.bezierCurveTo(-6, -2, -4, -7, 0, -4);
+  ctx.bezierCurveTo(4, -7, 6, -2, 0, 3);
+  ctx.fillStyle = color; ctx.fill();
+  ctx.restore();
+}
+
+// ===== 배경 요소 =====
+let tick = 0;
+const SURFACE = 232; // 수면 높이
+const clouds = [{ x: 70, y: 36, s: 1 }, { x: 320, y: 70, s: 0.8 }, { x: 520, y: 28, s: 1.1 }];
+const fishes = [
+  { x: 90,  y: 320, s: 1.0, c: '#ffb4a2', v: 0.6 },
+  { x: 420, y: 385, s: 0.8, c: '#ffd6a5', v: -0.5 },
+  { x: 260, y: 300, s: 0.7, c: '#cdb4db', v: 0.4 }
+];
+const bubbles = Array.from({ length: 16 }, () => ({
+  x: Math.random() * W, y: SURFACE + Math.random() * (H - SURFACE),
+  r: 2 + Math.random() * 4, v: 0.3 + Math.random() * 0.5
+}));
+// ===== 입체감 도우미 =====
+// 색을 밝게(+) 또는 어둡게(-)
+function shade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  const t = amt < 0 ? 0 : 255, p = Math.abs(amt);
+  const mix = v => Math.round(v + (t - v) * p);
+  return `rgb(${mix(n >> 16)},${mix((n >> 8) & 255)},${mix(n & 255)})`;
+}
+// 빛을 받은 것처럼 둥글게 칠한 타원
+function blob(x, y, rx, ry, color, rot = 0) {
+  const g = ctx.createRadialGradient(
+    x - rx * 0.35, y - ry * 0.45, Math.min(rx, ry) * 0.1,
+    x, y, Math.max(rx, ry) * 1.05);
+  g.addColorStop(0, shade(color, 0.35));
+  g.addColorStop(0.6, color);
+  g.addColorStop(1, shade(color, -0.18));
+  ellipse(x, y, rx, ry, rot, g);
+}
+function softBlush(x, y, r) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, 'rgba(255,130,165,0.6)');
+  g.addColorStop(1, 'rgba(255,130,165,0)');
+  circle(x, y, r, g);
+}
+
+// 해달 얼굴: 넓적한 머리, 옆에 붙은 작은 귀, 밝은 얼굴, 통통한 수염 볼
+function drawOtterHead(x, y, s, o = {}) {
+  const fur = o.fur || '#8a5a3b';
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  blob(-13.5, -3.5, 3.4, 3.1, shade(fur, -0.15));
+  blob(13.5, -3.5, 3.4, 3.1, shade(fur, -0.15));
+  blob(0, 0, 15, 12.5, fur);
+  blob(0, 1.5, 12.5, 10, o.face || '#f3e3cf');
+  // 눈
+  if (o.happy) {
+    ctx.strokeStyle = '#1f1410'; ctx.lineWidth = 1.7; ctx.lineCap = 'round';
+    for (const sx of [-6, 6]) {
+      ctx.beginPath(); ctx.arc(sx, -1.5, 2.5, 1.15 * Math.PI, 1.85 * Math.PI); ctx.stroke();
+    }
+  } else {
+    for (const sx of [-6, 6]) {
+      circle(sx, -2.5, 2.4, '#1f1410');
+      circle(sx + 0.8, -3.3, 0.9, '#fff');
+    }
+  }
+  softBlush(-9.5, 4, 3.6);
+  softBlush(9.5, 4, 3.6);
+  // 통통한 수염 볼과 수염 점
+  blob(-3.2, 5.2, 4.2, 3.5, '#fffaf2');
+  blob(3.2, 5.2, 4.2, 3.5, '#fffaf2');
+  for (const sx of [-1, 1]) {
+    circle(sx * 3.2, 5.0, 0.45, '#c2a68e');
+    circle(sx * 4.8, 5.6, 0.45, '#c2a68e');
+    circle(sx * 3.6, 6.8, 0.45, '#c2a68e');
+  }
+  // 코
+  ellipse(0, 2.2, 2.9, 1.9, 0, '#2b1d16');
+  circle(-0.9, 1.6, 0.6, 'rgba(255,255,255,0.7)');
+  ctx.restore();
+}
+
+// 배경 해달: 물 위로 고개를 내민 모습 (패들 해달과 자세·털색·소품이 다름)
+const otters = [
+  { x: 150, s: 1.0,  phase: 0,   fur: '#8a5a3b', face: '#f3e3cf', pose: 'hug',  flower: true, baby: true },
+  { x: 340, s: 0.95, phase: 1.7, fur: '#7d6252', face: '#efe7dd', pose: 'wave' },
+  { x: 510, s: 1.0,  phase: 3.1, fur: '#9a6b45', face: '#f8ead6', pose: 'hold', happy: true }
+];
+let particles = [];
+
+function drawSwimOtter(x, y, s, o) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x - 80, y - 80, 160, 85); // 수면 아래는 잘라서 물에 잠긴 듯이
+  ctx.clip();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  const fur = o.fur, dark = shade(fur, -0.25);
+
+  blob(0, 8, 15, 18, fur);
+  blob(0, 3, 9, 11, shade(fur, 0.2));
+  drawOtterHead(0, -20, 1, o);
+
+  if (o.pose === 'wave') {
+    blob(-6, -3, 3.8, 3.4, dark);
+    ctx.save();
+    ctx.translate(11, -5);
+    ctx.rotate(-0.9 + Math.sin(tick * 0.12) * 0.35);
+    blob(0, -7, 3.6, 7, dark);
+    ctx.restore();
+  } else {
+    if (o.pose === 'hold') drawShell(0, -6, 0.8, '#ffc9de', '#e599b7');
+    blob(-6, -3, 3.8, 3.4, dark);
+    blob(6, -3, 3.8, 3.4, dark);
+  }
+  if (o.flower) {
+    for (let i = 0; i < 5; i++) {
+      const a = i * Math.PI * 2 / 5;
+      blob(10 + Math.cos(a) * 3, -30 + Math.sin(a) * 3, 2.5, 2.5, '#ffafcc');
+    }
+    blob(10, -30, 1.9, 1.9, '#ffd43b');
+  }
+  ctx.restore();
+
+  ellipse(x, y + 4, 20 * s, 3.5, 0, 'rgba(255,255,255,0.6)');
+}
+
+function drawFish(f) {
+  ctx.save();
+  ctx.translate(f.x, f.y);
+  ctx.scale(f.v > 0 ? f.s : -f.s, f.s);
+  ctx.beginPath(); // 꼬리
+  ctx.moveTo(-10, 0); ctx.lineTo(-20, -7); ctx.lineTo(-20, 7); ctx.closePath();
+  ctx.fillStyle = f.c; ctx.fill();
+  ellipse(0, 0, 13, 9, 0, f.c);
+  circle(6, -2, 2.4, '#2b2b3b');
+  circle(6.7, -2.7, 0.8, '#fff');
+  ctx.globalAlpha = 0.5; circle(4, 3, 2, '#ff8fab'); ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+function drawStarfish(x, y, r, color) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5;
+    const rr = i % 2 === 0 ? r : r * 0.45;
+    ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  }
+  ctx.closePath();
+  ctx.fillStyle = color; ctx.fill();
+  circle(x - 2, y - 1, 1.2, '#5a2a2a');
+  circle(x + 2, y - 1, 1.2, '#5a2a2a');
+}
+
+function drawKelp(x, height, phase) {
+  ctx.strokeStyle = '#52b788';
+  ctx.lineWidth = 6; ctx.lineCap = 'round';
+  ctx.beginPath();
+  const base = H - 18;
+  ctx.moveTo(x, base);
+  for (let i = 1; i <= 10; i++) {
+    const yy = base - (height / 10) * i;
+    const xx = x + Math.sin(tick * 0.02 + phase + i * 0.5) * (i * 1.2);
+    ctx.lineTo(xx, yy);
+    if (i % 3 === 0) ellipse(xx + 6, yy, 7, 3, -0.5, '#74c69d');
+  }
+  ctx.stroke();
+}
+
+function drawBackground() {
+  // 하늘
+  const sky = ctx.createLinearGradient(0, 0, 0, SURFACE);
+  sky.addColorStop(0, '#ffe5ec');
+  sky.addColorStop(1, '#cdeffd');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, SURFACE + 10);
+
+  // 웃는 해
+  const sx = 590, sy = 46;
+  circle(sx, sy, 32, 'rgba(255, 214, 102, 0.35)');
+  circle(sx, sy, 24, '#ffd166');
+  circle(sx - 7, sy - 3, 2.2, '#6b4b16');
+  circle(sx + 7, sy - 3, 2.2, '#6b4b16');
+  ctx.strokeStyle = '#6b4b16'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(sx, sy + 3, 6, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+
+  // 구름
+  for (const c of clouds) {
+    c.x += 0.15 * c.s;
+    if (c.x > W + 60) c.x = -60;
+    ctx.save(); ctx.translate(c.x, c.y); ctx.scale(c.s, c.s);
+    circle(-18, 4, 14, '#fff'); circle(0, -4, 18, '#fff');
+    circle(20, 4, 14, '#fff'); ellipse(0, 10, 34, 9, 0, '#fff');
+    ctx.restore();
+  }
+
+  // 바다 (출렁이는 수면)
+  const sea = ctx.createLinearGradient(0, SURFACE, 0, H);
+  sea.addColorStop(0, '#8fd3f4');
+  sea.addColorStop(1, '#4a9fd6');
+  ctx.fillStyle = sea;
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  for (let x = 0; x <= W; x += 8) {
+    ctx.lineTo(x, SURFACE + Math.sin(x * 0.04 + tick * 0.04) * 4);
+  }
+  ctx.lineTo(W, H);
+  ctx.closePath();
+  ctx.fill();
+
+  // 물속 빛줄기
+  ctx.fillStyle = 'rgba(255,255,255,0.08)';
+  for (let i = 0; i < 4; i++) {
+    const bx = 80 + i * 160 + Math.sin(tick * 0.01 + i) * 10;
+    ctx.beginPath();
+    ctx.moveTo(bx, SURFACE); ctx.lineTo(bx + 40, SURFACE);
+    ctx.lineTo(bx + 90, H); ctx.lineTo(bx + 20, H);
+    ctx.closePath(); ctx.fill();
+  }
+
+  // 모래 바닥, 불가사리, 조개
+  ctx.fillStyle = '#f6e3b4';
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  for (let x = 0; x <= W; x += 20) ctx.lineTo(x, H - 18 - Math.sin(x * 0.03) * 4);
+  ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+  drawStarfish(110, H - 10, 9, '#ff8c69');
+  drawStarfish(470, H - 9, 8, '#ffafcc');
+  ellipse(300, H - 8, 7, 4, 0, '#fff0f5');
+  ellipse(560, H - 9, 6, 4, 0.3, '#ffe5b4');
+
+  // 해초
+  drawKelp(22, 140, 0);
+  drawKelp(46, 100, 1.3);
+  drawKelp(598, 120, 2.1);
+  drawKelp(622, 160, 0.7);
+
+  // 물고기
+  for (const f of fishes) {
+    f.x += f.v;
+    if (f.v > 0 && f.x > W + 30) f.x = -30;
+    if (f.v < 0 && f.x < -30) f.x = W + 30;
+    drawFish({ ...f, y: f.y + Math.sin(tick * 0.05 + f.x * 0.02) * 3 });
+  }
+
+  // 물방울
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+  ctx.lineWidth = 1.2;
+  for (const b of bubbles) {
+    b.y -= b.v;
+    if (b.y < SURFACE + 6) { b.y = H - 20; b.x = Math.random() * W; }
+    ctx.beginPath();
+    ctx.arc(b.x + Math.sin(tick * 0.05 + b.y * 0.05) * 2, b.y, b.r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // 물 위로 고개를 내민 해달들
+  for (const o of otters) {
+    const y = SURFACE + 2 + Math.sin(tick * 0.04 + o.phase) * 3;
+    drawSwimOtter(o.x, y, o.s, o);
+    if (o.baby) {
+      // 엄마 옆의 아기 해달 + 하트
+      const by = SURFACE + 3 + Math.sin(tick * 0.04 + o.phase + 1) * 3;
+      drawSwimOtter(o.x + 28, by, 0.55,
+        { fur: o.fur, dark: o.dark, face: o.face, pose: 'wave', bow: true });
+      const hp = (tick * 0.012) % 1;
+      ctx.globalAlpha = 1 - hp;
+      heart(o.x + 14, y - 40 - hp * 24, 1.3, '#ff6b9a');
+      ctx.globalAlpha = 1;
+    }
+  }
+}
+
+// ===== 바닷속 친구 블록 =====
+function eye(x, y, r) {
+  circle(x, y, r, '#2b2b3b');
+  circle(x + r * 0.35, y - r * 0.35, r * 0.4, '#fff');
+}
+function smile(x, y, r) {
+  ctx.strokeStyle = '#2b2b3b'; ctx.lineWidth = 1.2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(x, y, r, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+}
+
+// 블록 위의 하얀 스티커 같은 캐릭터 (c = 블록 색)
+const WHITE = '#fffaf5';
+const ITEM_DRAW = {
+  crab(c) {
+    for (const sg of [-1, 1]) {
+      blob(sg * 10, 5, 3.6, 1.7, WHITE, sg * 0.5);
+      blob(sg * 12, 2, 3.6, 1.7, WHITE, sg * 0.3);
+      blob(sg * 13, -2.5, 4, 1.9, WHITE, -sg * 0.4);
+      blob(sg * 18.5, -3.5, 4.3, 3.9, WHITE);
+      blob(sg * 3.5, -5.5, 2.7, 2.7, WHITE);
+    }
+    blob(0, 1.5, 10.5, 6.2, WHITE);
+    circle(-3.5, -5.5, 1.3, '#2b2b3b');
+    circle(3.5, -5.5, 1.3, '#2b2b3b');
+    smile(0, 1.5, 2.3);
+    softBlush(-6.5, 3, 2.4); softBlush(6.5, 3, 2.4);
+  },
+  fish(c) {
+    ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(-18, -7); ctx.quadraticCurveTo(-15, 0, -18, 7); ctx.closePath();
+    ctx.fillStyle = shade('#fffaf5', -0.06); ctx.fill();
+    blob(1, -6.5, 5.5, 2.5, WHITE);
+    blob(2, 0, 12.5, 7.5, WHITE);
+    ellipse(-2, 0, 2, 6.5, 0, shade(c, 0.45));
+    eye(8, -1.5, 2);
+    softBlush(5.5, 3, 2.4);
+  },
+  star(c) {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5;
+      const rr = i % 2 === 0 ? 9 : 4.6;
+      ctx.lineTo(Math.cos(a) * rr, 1 + Math.sin(a) * rr);
+    }
+    ctx.closePath();
+    const g = ctx.createRadialGradient(-2, -2, 1, 0, 1, 11);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#f1e4d4');
+    ctx.fillStyle = g; ctx.strokeStyle = g;
+    ctx.lineWidth = 2.5; ctx.lineJoin = 'round';
+    ctx.fill(); ctx.stroke();
+    eye(-2.6, 0, 1.5); eye(2.6, 0, 1.5);
+    smile(0, 2.2, 1.5);
+  },
+  turtle(c) {
+    blob(-8, 6, 4.8, 2.4, WHITE, 0.5);  blob(6, 6, 4.8, 2.4, WHITE, -0.5);
+    blob(-8, -6, 4.8, 2.4, WHITE, -0.5); blob(6, -6, 4.8, 2.4, WHITE, 0.5);
+    blob(-14.5, 0, 3.4, 2, WHITE);
+    blob(15, -1, 5.3, 4.8, WHITE);
+    blob(-1, 0, 12, 7.5, WHITE);
+    const spot = shade(c, 0.45);
+    blob(-1, 0, 3.2, 2.6, spot);
+    blob(-7, -2.5, 2, 1.7, spot); blob(5, -2.5, 2, 1.7, spot);
+    blob(-7, 3, 2, 1.7, spot);    blob(5, 3, 2, 1.7, spot);
+    eye(16.5, -2.3, 1.7);
+  },
+  whale(c) {
+    ctx.beginPath(); ctx.moveTo(-9, -2); ctx.lineTo(-17, -4); ctx.lineTo(-9, 4); ctx.closePath();
+    ctx.fillStyle = shade('#fffaf5', -0.06); ctx.fill();
+    blob(-19.5, -6, 5, 2.3, WHITE, -0.5);
+    blob(-19.5, -1.5, 5, 2.3, WHITE, 0.5);
+    blob(2, 1, 14, 8, WHITE);
+    blob(5, -8.6, 1.6, 1.6, shade(c, 0.5));
+    blob(2.6, -10, 1.3, 1.3, shade(c, 0.5));
+    blob(7.4, -10, 1.3, 1.3, shade(c, 0.5));
+    eye(9, -1, 1.9);
+    smile(12, 1.2, 1.7);
+    softBlush(8.5, 4, 2.4);
+  },
+  jelly(c) {
+    const one = (x, s) => {
+      ctx.save(); ctx.translate(x, 0); ctx.scale(s, s);
+      for (const tx of [-5.5, 0, 5.5]) blob(tx, 6, 1.6, 3.6, WHITE);
+      ctx.beginPath(); ctx.arc(0, 2, 10, Math.PI, 0);
+      ctx.quadraticCurveTo(0, 5, -10, 2);
+      const g = ctx.createRadialGradient(-3, -4, 1, 0, 0, 12);
+      g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#f2e4da');
+      ctx.fillStyle = g; ctx.fill();
+      eye(-3.5, -1, 1.6); eye(3.5, -1, 1.6);
+      softBlush(-6, 1.5, 2.2); softBlush(6, 1.5, 2.2);
+      ctx.restore();
+    };
+    one(-16, 0.6);
+    one(0, 0.95);
+    one(16, 0.6);
+  }
+};
+
+// 반짝이는 젤리 블록은 처음 한 번만 그려 두고 재사용
+const TILE_PAD = 4;
+const tileCache = {};
+function getTile(item, color) {
+  if (tileCache[item]) return tileCache[item];
+  const tile = document.createElement('canvas');
+  tile.width = BRICK_W + TILE_PAD * 2;
+  tile.height = BRICK_H + TILE_PAD * 2;
+  const prev = ctx;
+  ctx = tile.getContext('2d');
+  const x = TILE_PAD, y = TILE_PAD, w = BRICK_W, h = BRICK_H;
+  // 아래 그림자
+  roundRect(x, y + 2.5, w, h, 8);
+  ctx.fillStyle = shade(color, -0.3); ctx.fill();
+  // 몸통
+  const g = ctx.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, shade(color, 0.4));
+  g.addColorStop(0.55, color);
+  g.addColorStop(1, shade(color, -0.08));
+  roundRect(x, y, w, h, 8);
+  ctx.fillStyle = g; ctx.fill();
+  // 윗면 광택
+  roundRect(x + 5, y + 2, w - 10, 5, 2.5);
+  ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.fill();
+  // 캐릭터
+  ctx.save();
+  ctx.translate(x + w / 2, y + h / 2 + 0.5);
+  ITEM_DRAW[item](color);
+  ctx.restore();
+  ctx = prev;
+  tileCache[item] = tile;
+  return tile;
+}
+
+function drawBrick(b) {
+  ctx.drawImage(getTile(b.item, b.color), b.x - TILE_PAD, b.y - TILE_PAD);
+}
+
+// 가리비 조개 (공과 배경 소품)
+function drawShell(x, y, s, fill, line) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  const R = 10, hy = 6;
+  const angs = [];
+  for (let i = 0; i <= 5; i++) angs.push((-160 + i * 28) * Math.PI / 180);
+  const pt = (a, r) => [Math.cos(a) * r, hy + Math.sin(a) * r];
+  const g = ctx.createRadialGradient(-3, -2, 1, 0, 2, 13);
+  g.addColorStop(0, shade(fill, 0.65));
+  g.addColorStop(0.6, fill);
+  g.addColorStop(1, shade(fill, -0.15));
+
+  // 경첩
+  ctx.beginPath();
+  ctx.moveTo(-5, hy + 2.5); ctx.lineTo(-2, hy - 1); ctx.lineTo(2, hy - 1); ctx.lineTo(5, hy + 2.5);
+  ctx.closePath();
+  ctx.fillStyle = shade(fill, -0.05); ctx.fill();
+  // 부채꼴 껍데기
+  ctx.beginPath();
+  ctx.moveTo(0, hy);
+  ctx.lineTo(...pt(angs[0], R));
+  for (let i = 0; i < 5; i++) {
+    const m = (angs[i] + angs[i + 1]) / 2;
+    ctx.quadraticCurveTo(...pt(m, R * 1.28), ...pt(angs[i + 1], R));
+  }
+  ctx.closePath();
+  ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = line; ctx.lineWidth = 1; ctx.lineJoin = 'round'; ctx.stroke();
+  // 은은한 골
+  ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 1.1; ctx.lineCap = 'round';
+  for (let i = 1; i <= 4; i++) {
+    ctx.beginPath(); ctx.moveTo(0, hy - 1); ctx.lineTo(...pt(angs[i], R * 0.9)); ctx.stroke();
+  }
+  ellipse(-3.5, -0.5, 2.4, 1.2, -0.6, 'rgba(255,255,255,0.85)');
+  ctx.restore();
+}
+
+// 패들 = 등을 대고 누워 배 위에 조개를 올린 해달
+function drawPaddle() {
+  const { x, y, w, h } = paddle;
+  const fur = '#7a4e33', dark = '#5e3b27';
+  // 꼬리와 뒷발
+  blob(x + w - 5, y + h / 2, 9, 5, shade(fur, -0.1));
+  blob(x + w - 15, y - 3, 4.5, 6.5, dark, 0.3);
+  blob(x + w - 25, y - 4, 4.5, 6.5, dark, -0.2);
+  // 몸통
+  const g = ctx.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, shade(fur, 0.3));
+  g.addColorStop(0.5, fur);
+  g.addColorStop(1, shade(fur, -0.25));
+  roundRect(x + 4, y, w - 10, h, 7);
+  ctx.fillStyle = g; ctx.fill();
+  roundRect(x + 30, y + 2, w - 62, h - 6, 4);
+  ctx.fillStyle = 'rgba(255,230,205,0.35)'; ctx.fill();
+  // 배 위의 조개와 앞발
+  drawShell(x + w / 2 - 2, y - 2, 0.7, '#ffc9de', '#e599b7');
+  blob(x + w / 2 - 9, y + 1, 3.6, 3, dark);
+  blob(x + w / 2 + 5, y + 1, 3.6, 3, dark);
+  // 머리
+  drawOtterHead(x + 14, y + 2, 0.85);
+}
+
+// 공 = 하늘색 가리비 조개
+function drawBall() {
+  drawShell(ball.x, ball.y - 1, 1, "#a5d8ff", "#339af0");
+}
+
+// 벽돌이 깨질 때 하트 팡!
+function spawnPop(b) {
+  for (let i = 0; i < 6; i++) {
+    particles.push({
+      x: b.x + b.w / 2, y: b.y + b.h / 2,
+      vx: (Math.random() - 0.5) * 4, vy: (Math.random() - 0.8) * 3,
+      life: 1, color: b.color
+    });
+  }
+}
+function updateParticles() {
+  for (const p of particles) {
+    p.x += p.vx; p.y += p.vy; p.vy += 0.1; p.life -= 0.025;
+  }
+  particles = particles.filter(p => p.life > 0);
+}
+function drawParticles() {
+  for (const p of particles) {
+    ctx.globalAlpha = Math.max(0, p.life);
+    heart(p.x, p.y, 1.2, p.color);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  drawBackground();
+  for (const b of bricks) if (b.alive) drawBrick(b);
+  drawParticles();
+  drawPaddle();
+  drawBall();
+
+  if (state === 'playing' && ball.stuck) {
+    ctx.font = 'bold 16px "Malgun Gothic", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#ffffff';
+    ctx.strokeText('스페이스바 또는 클릭으로 발사!', W / 2, H / 2 + 80);
+    ctx.fillStyle = '#2a4a6b';
+    ctx.fillText('스페이스바 또는 클릭으로 발사!', W / 2, H / 2 + 80);
+  }
+}
+
+function loop() {
+  tick++;
+  updateParticles();
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+initGame();
+loop();
+</script>
+</body>
+</html>
