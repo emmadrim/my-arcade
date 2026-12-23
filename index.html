@@ -3,15 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>바다 탐험가의 작품 포트폴리오</title>
+<meta name="color-scheme" content="dark">
+<title>바다 탐험가의 My Arcade · 밤 모드</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <!-- 배경 물방울 -->
-<div class="bubbles" id="bubbles"></div>
+<div class="bubbles" id="bubbles" aria-hidden="true"></div>
 
-<!-- ===== 공통 상단 메뉴 ===== -->
+<!-- ===== 상단 메뉴 ===== -->
 <nav class="site-nav">
   <a class="logo" href="index.html">🫧 <span class="text">My Arcade</span></a>
   <ul>
@@ -23,140 +24,109 @@
   </ul>
 </nav>
 
-<!-- ===== 1. 상단 소개 ===== -->
-<header class="hero wrap">
-  <div class="avatar">🐚</div>
-  <!-- ✏️ 닉네임과 한 줄 소개를 내 것으로 바꿔 보세요 -->
-  <h1>안녕하세요, <span class="nickname">바다 탐험가</span>예요</h1>
-  <p>바다를 좋아해서 바다 이야기로 게임과 3D 작품을 만들었어요.</p>
-  <div class="chips">
-    <span class="tag">🎮 2D 게임</span>
-    <span class="tag">🏠 3D 공간</span>
-    <span class="tag">🌊 3D 미니 RPG</span>
-  </div>
-</header>
+<main class="wrap">
 
-<!-- ===== 2. 작품 카드 3개 ===== -->
-<section class="works wrap" id="works">
-  <h2 class="section-title">오늘 만든 작품</h2>
-  <p class="section-sub">카드를 누르면 바로 실행돼요.</p>
-
-  <div class="cards">
-    <!-- 카드 1: 2D 게임 -->
-    <a class="card glass" href="game.html">
-      <div class="thumb">
-        <img src="screenshot.png" alt="해달 블록깨기 게임 화면">
-        <span class="kind">🎮 2D 게임</span>
-      </div>
-      <div class="body">
-        <h3>해달 블록깨기</h3>
-        <p>해달이 사는 바다에서 즐기는 블록깨기. 배 위에 조개를 올린 해달 패들로 가리비 공을 튕겨 바닷속 친구 블록을 깨요. 5스테이지까지 깨면 클리어!</p>
-        <div class="how">⌨️ ← → 방향키·마우스로 이동 · 스페이스/클릭 발사 · P 일시정지</div>
-        <div class="play">▶ 게임하기</div>
-      </div>
-    </a>
-
-    <!-- 카드 2: 3D 공간 -->
-    <a class="card glass" href="home-3d.html">
-      <div class="thumb">
-        <svg viewBox="0 0 320 200" aria-label="우리 집 3D 미리보기">
-          <defs>
-            <linearGradient id="sky2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe6f7"/><stop offset="1" stop-color="#eef4f8"/></linearGradient>
-            <linearGradient id="wallL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f3e6d3"/><stop offset="1" stop-color="#e5d3ba"/></linearGradient>
-          </defs>
-          <rect width="320" height="200" fill="url(#sky2)"/>
-          <polygon points="40,140 160,190 280,140 160,90" fill="#cdb38f"/>
-          <polygon points="160,90 280,140 280,70 160,20" fill="url(#wallL)"/>
-          <polygon points="40,140 160,90 160,20 40,70" fill="#f7efe3"/>
-          <polygon points="96,118 140,100 140,68 96,86" fill="#8fd0f2" stroke="#fff" stroke-width="3"/>
-          <polygon points="190,104 240,124 240,154 190,134" fill="#ffb547"/>
-          <polygon points="190,104 240,124 252,118 202,98" fill="#ffd08a"/>
-          <rect x="196" y="58" width="44" height="30" rx="3" transform="skewY(22)" fill="#5a6c88"/>
-          <polygon points="70,150 110,166 130,158 90,142" fill="#7fb36b"/>
-          <circle cx="250" cy="70" r="10" fill="#ffd36b"/>
-        </svg>
-        <span class="kind">🏠 3D 공간</span>
-      </div>
-      <div class="body">
-        <h3>우리 집 3D</h3>
-        <p>우리 집을 3D로 만들었어요. 방 버튼을 눌러 각 방으로 이동하고, 마우스로 집 안을 이리저리 돌려 보며 구경할 수 있어요.</p>
-        <div class="how">🖱 드래그 돌려 보기 · 휠 확대/축소 · 오른쪽 드래그 옮기기</div>
-        <div class="play">▶ 구경하기</div>
-      </div>
-    </a>
-
-    <!-- 카드 3: 3D 미니 RPG -->
-    <a class="card glass" href="world.html">
-      <div class="thumb">
-        <svg viewBox="0 0 320 200" aria-label="진주 다이브 미리보기">
-          <defs>
-            <linearGradient id="sea3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fd3f0"/><stop offset=".55" stop-color="#1d6fbf"/><stop offset="1" stop-color="#0a2463"/></linearGradient>
-            <radialGradient id="pearl3" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#ffe9f6"/><stop offset="1" stop-color="#bfaeff"/></radialGradient>
-            <radialGradient id="glow3"><stop offset="0" stop-color="#fff6fb" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-          </defs>
-          <rect width="320" height="200" fill="url(#sea3)"/>
-          <g opacity=".22" fill="#fff"><polygon points="60,0 90,0 140,200 60,200"/><polygon points="190,0 210,0 260,200 200,200"/></g>
-          <path d="M0 186 Q80 168 160 184 T320 180 V200 H0Z" fill="#f2d9a8"/>
-          <g fill="#ff7eb3"><circle cx="40" cy="172" r="9"/><circle cx="52" cy="166" r="7"/></g>
-          <g stroke="#7ef0c4" stroke-width="5" stroke-linecap="round" fill="none"><path d="M280 190 q-8 -30 4 -60 q8 -20 -2 -44"/><path d="M296 192 q6 -26 -4 -50"/></g>
-          <circle cx="232" cy="150" r="22" fill="url(#glow3)"/>
-          <circle cx="232" cy="150" r="9" fill="url(#pearl3)"/>
-          <!-- 다이버 -->
-          <g transform="translate(120 92) rotate(-18)">
-            <path d="M-6 -8 q-40 4 -62 22 q26 -10 60 -10z" fill="#4a2418"/>
-            <ellipse cx="0" cy="0" rx="13" ry="12" fill="#f3c2a0"/>
-            <path d="M-12 -4 q2 -14 16 -12 q10 2 9 10 q-10 -6 -25 2z" fill="#3a1a12"/>
-            <rect x="10" y="-7" width="40" height="15" rx="7" fill="#ff5a7e"/>
-            <path d="M14 0 q16 -6 34 0" stroke="#fff" stroke-width="2" fill="none"/>
-            <rect x="48" y="-4" width="34" height="8" rx="4" fill="#f3c2a0"/>
-            <path d="M80 -4 l34 -8 v24 l-34 -8z" fill="#45e6d6"/>
-          </g>
-          <g fill="#fff" opacity=".7"><circle cx="112" cy="70" r="3"/><circle cx="106" cy="56" r="2"/><circle cx="110" cy="44" r="2.5"/></g>
-        </svg>
-        <span class="kind">🌊 3D 미니 RPG</span>
-      </div>
-      <div class="body">
-        <h3>진주 다이브</h3>
-        <p>원피스 수영복을 입은 프리다이버가 되어 수심 25m 바다에 숨겨진 진주 5개를 모으는 3D 모험. 숨이 떨어지기 전에 수면으로 돌아와야 해요!</p>
-        <div class="how">⌨️ W/S 헤엄 · A/D 회전 · Space 올라가기 · Shift 내려가기 · E 줍기</div>
-        <div class="play">▶ 다이빙하기</div>
-      </div>
-    </a>
-  </div>
-</section>
-
-<!-- ===== 3. 방명록 · 최고 점수 ===== -->
-<section class="guestbook wrap" id="guestbook">
-  <h2 class="section-title">방명록 · 최고 점수</h2>
-  <p class="section-sub">작품을 해 보고 닉네임, 점수, 한 줄 소감을 남겨 주세요.</p>
-
-  <div class="gb-grid">
-    <form class="gb-form glass" id="gbForm">
-      <label>닉네임
-        <input id="gbName" maxlength="12" placeholder="예: 바다소년" required>
-      </label>
-      <label>어떤 작품을 했나요?
-        <select id="gbWork">
-          <option>해달 블록깨기</option>
-          <option>우리 집 3D</option>
-          <option>진주 다이브</option>
-        </select>
-      </label>
-      <label>최고 점수 (선택)
-        <input id="gbScore" type="number" min="0" placeholder="예: 1240">
-      </label>
-      <label>한 줄 소감
-        <input id="gbMsg" maxlength="60" placeholder="예: 해달이 너무 귀여워요!" required>
-      </label>
-      <button class="btn" type="submit">남기기 ✍️</button>
-    </form>
-
-    <div class="gb-list glass">
-      <h3><span>남겨진 글</span><span id="gbCount" style="color:var(--muted);font-size:15px">0개</span></h3>
-      <div id="gbItems"><div class="gb-empty">아직 남겨진 글이 없어요.<br>첫 번째 방명록을 남겨 보세요! 🫧</div></div>
+  <!-- ===== 1. 소개 ===== -->
+  <header class="hero">
+    <span class="pill">NEON SEA ARCADE · INSERT COIN</span>
+    <!-- ✏️ 닉네임과 한 줄 소개를 내 것으로 바꿔 보세요 -->
+    <h1>안녕하세요, <span class="nickname">바다 탐험가</span>예요</h1>
+    <p>바다를 좋아해서 바다 이야기로 게임과 3D 작품을 만들었어요.</p>
+    <div class="chips">
+      <span class="tag otter">🎮 2D 게임</span>
+      <span class="tag home">🏠 3D 공간</span>
+      <span class="tag pearl">🌊 3D 미니 RPG</span>
     </div>
-  </div>
-</section>
+  </header>
+
+  <!-- ===== 2. 작품 카드 3개 ===== -->
+  <!-- 썸네일은 실제 게임 화면을 캡처한 사진이에요 (images/ 폴더) -->
+  <section id="works" aria-labelledby="works-title">
+    <div class="section-head">
+      <h2 id="works-title">오늘 만든 작품</h2>
+      <p>카드를 누르면 바로 실행돼요.</p>
+    </div>
+
+    <div class="cards">
+      <!-- 카드 1: 2D 게임 -->
+      <a class="card otter" href="game.html">
+        <div class="thumb"><img src="images/thumb-otter.jpg" alt="해달 블록깨기 실제 게임 화면: 분홍 하늘 아래 바닷속 친구 블록과 조개를 올린 해달 패들" width="640" height="480"></div>
+        <div class="body">
+          <div class="head">
+            <span class="tag otter">🎮 2D 게임</span>
+            <h3>해달 블록깨기</h3>
+          </div>
+          <p>해달이 사는 바다에서 즐기는 블록깨기. 배 위에 조개를 올린 해달 패들로 가리비 공을 튕겨 바닷속 친구 블록을 깨요. 5스테이지까지 깨면 클리어!</p>
+          <div class="how">⌨️ ← → 방향키·마우스로 이동 · 스페이스/클릭 발사 · P 일시정지</div>
+          <span class="btn">▶ 게임하기</span>
+        </div>
+      </a>
+
+      <!-- 카드 2: 3D 공간 -->
+      <a class="card home" href="home-3d.html">
+        <div class="thumb"><img src="images/thumb-home.jpg" alt="우리 집 3D 실제 화면: 위에서 내려다본 파스텔색 방들과 가구" width="672" height="504"></div>
+        <div class="body">
+          <div class="head">
+            <span class="tag home">🏠 3D 공간</span>
+            <h3>우리 집 3D</h3>
+          </div>
+          <p>우리 집을 3D로 만들었어요. 방 버튼을 눌러 거실, 주방, 안방 같은 각 방으로 이동하고, 마우스로 집 안을 이리저리 돌려 보며 구경할 수 있어요.</p>
+          <div class="how">🖱 드래그 돌려 보기 · 휠 확대/축소 · 오른쪽 드래그 옮기기</div>
+          <span class="btn">▶ 구경하기</span>
+        </div>
+      </a>
+
+      <!-- 카드 3: 3D 미니 RPG -->
+      <a class="card pearl" href="world.html">
+        <div class="thumb"><img src="images/thumb-pearl.jpg" alt="진주 다이브 실제 게임 화면: 햇살이 비치는 얕은 바닷속의 분홍 수영복 프리다이버" width="672" height="504"></div>
+        <div class="body">
+          <div class="head">
+            <span class="tag pearl">🌊 3D 미니 RPG</span>
+            <h3>진주 다이브</h3>
+          </div>
+          <p>원피스 수영복을 입은 프리다이버가 되어 수심 25m 바다에 숨겨진 진주 5개를 모으는 3D 모험. 숨이 떨어지기 전에 수면으로 돌아와야 해요!</p>
+          <div class="how">⌨️ W/S 헤엄 · A/D 회전 · Space 올라가기 · Shift 내려가기 · E 줍기</div>
+          <span class="btn">▶ 다이빙하기</span>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <!-- ===== 3. 방명록 · 최고 점수 ===== -->
+  <section id="guestbook" aria-labelledby="gb-title">
+    <div class="section-head">
+      <h2 id="gb-title">방명록 · 최고 점수 <span class="count" id="gbCount">0</span></h2>
+      <p>작품을 해 보고 닉네임, 점수, 한 줄 소감을 남겨 주세요.</p>
+    </div>
+
+    <div class="panel">
+      <form class="gb-form" id="gbForm">
+        <label class="f-name">닉네임
+          <input id="gbName" maxlength="12" placeholder="예: 바다소년" required>
+        </label>
+        <label class="f-work">어떤 작품을 했나요?
+          <select id="gbWork">
+            <option>해달 블록깨기</option>
+            <option>우리 집 3D</option>
+            <option>진주 다이브</option>
+          </select>
+        </label>
+        <label class="f-score">최고 점수 (선택)
+          <input id="gbScore" type="number" min="0" placeholder="예: 1240">
+        </label>
+        <label class="f-msg">한 줄 소감
+          <input id="gbMsg" maxlength="60" placeholder="예: 해달이 너무 귀여워요!" required>
+        </label>
+        <div class="f-send"><button class="btn" type="submit">남기기 ✍️</button></div>
+      </form>
+
+      <div class="gb-list" id="gbItems">
+        <div class="gb-empty">아직 남겨진 글이 없어요.<br>첫 번째 방명록을 남겨 보세요! 🫧</div>
+      </div>
+    </div>
+  </section>
+
+</main>
 
 <footer class="site-footer">© 2026 바다 탐험가 · My Arcade 포트폴리오</footer>
 
@@ -177,17 +147,21 @@
   // 저장하는 곳(데이터베이스)이 없어서 새로고침하면 어떻게 될지 직접 확인해 보세요!
   const entries = [];
   const esc = (t) => t.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const workClass = { '해달 블록깨기': 'otter', '우리 집 3D': 'home', '진주 다이브': 'pearl' };
   function render() {
     const box = document.getElementById('gbItems');
-    document.getElementById('gbCount').textContent = entries.length + '개';
+    document.getElementById('gbCount').textContent = entries.length;
     if (!entries.length) return;
     box.innerHTML = entries.map((e) => `
-      <div class="gb-item">
-        <div class="who">🐚 ${esc(e.name)} <span class="tag">${esc(e.work)}</span>
+      <article class="gb-item">
+        <p class="msg">${esc(e.msg)}</p>
+        <div class="meta">
+          <span class="who">🐚 ${esc(e.name)}</span>
+          <span class="tag ${workClass[e.work] || ''}">${esc(e.work)}</span>
           ${e.score !== '' ? `<span class="score">🏆 ${Number(e.score).toLocaleString()}점</span>` : ''}
-          <span class="when">${e.time}</span></div>
-        <div class="msg">${esc(e.msg)}</div>
-      </div>`).join('');
+          <span class="when">${e.time}</span>
+        </div>
+      </article>`).join('');
   }
   document.getElementById('gbForm').addEventListener('submit', (ev) => {
     ev.preventDefault();
